@@ -1,0 +1,12 @@
+KARTLİG
+Telif hakkı © 2026 Bahtiyar Sarı (Babti). Tüm hakları saklıdır.
+
+Bu projenin adı, tasarımı, kaynak kodu ve özgün içerikleri Bahtiyar Sarı'ya aittir.
+Yazılı izin olmadan kopyalanamaz, çoğaltılamaz, değiştirilemez, dağıtılamaz veya ticari amaçla kullanılamaz.
+Kişilerin fotoğrafları üzerindeki haklar kendilerine aittir.
+
+Üçüncü taraf bileşenleri kendi lisanslarına tabidir: supabase-js (MIT), Outfit yazı tipi (SIL OFL 1.1).
+Kulüp adları ve armaları sahiplerine aittir. Proje hiçbir kulüp veya kurumla bağlantılı değildir.
+
+Proje "olduğu gibi" sunulur, garanti verilmez.
+İletişim: bahtiyrar12@gmail.com

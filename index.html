@@ -1,554 +1,173 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KARTLİG — Arena</title>
-  <link id="favicon" rel="icon" type="image/svg+xml" href="" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #04060b;
-      --surface: rgba(12, 18, 32, 0.76);
-      --surface-2: rgba(21, 31, 53, 0.92);
-      --line: rgba(255, 255, 255, 0.09);
-      --line-hi: rgba(251, 191, 36, 0.55);
-      --text: #f8fafc;
-      --muted: #8fa1bc;
-      --gold: #f59e0b;
-      --gold-hi: #fde047;
-      --cyan: #06b6d4;
-      --cyan-hi: #67e8f9;
-      --violet: #a855f7;
-      --rose: #f43f5e;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: 'Chakra Petch', system-ui, sans-serif; overflow-x: hidden; }
-
-    /* Arka plan grid + aurora */
-    body::before {
-      content: ""; position: fixed; inset: 0; z-index: -2;
-      background:
-        radial-gradient(1200px 600px at 8% -10%, rgba(245, 158, 11, 0.22), transparent 60%),
-        radial-gradient(1000px 560px at 94% 4%, rgba(6, 182, 212, 0.20), transparent 60%),
-        radial-gradient(800px 520px at 50% 110%, rgba(168, 85, 247, 0.16), transparent 65%),
-        var(--bg);
-    }
-    body::after {
-      content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.22;
-      background-image: linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
-                        linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px);
-      background-size: 48px 48px;
-      mask-image: radial-gradient(ellipse at 50% 25%, #000 15%, transparent 78%);
-    }
-
-    /* Üst bar */
-    .topbar {
-      position: sticky; top: 0; z-index: 50;
-      backdrop-filter: blur(20px) saturate(140%);
-      background: rgba(4, 6, 11, 0.78);
-      border-bottom: 1px solid var(--line);
-      padding: 12px 24px;
-      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-title {
-      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.15rem; letter-spacing: 0.16em;
-      background: linear-gradient(90deg, #fff 0%, var(--gold-hi) 55%, var(--cyan-hi) 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    }
-    .brand-tag {
-      font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase;
-      padding: 3px 9px; border-radius: 999px;
-      color: var(--cyan-hi); border: 1px solid rgba(103, 232, 249, 0.35);
-      background: rgba(6, 182, 212, 0.1);
-    }
-    .nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-
-    button, input, select, textarea {
-      font: inherit; color: var(--text);
-      background: var(--surface-2); border: 1px solid var(--line);
-      border-radius: 12px; padding: 9px 14px; outline: none;
-    }
-    input:focus, select:focus, textarea:focus { border-color: var(--cyan-hi); box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.16); }
-    button { cursor: pointer; font-weight: 700; transition: 0.18s cubic-bezier(.2,.8,.2,1); }
-    button:hover { border-color: var(--line-hi); transform: translateY(-1px); }
-    button.active, button.cta {
-      background: linear-gradient(135deg, var(--gold-hi) 0%, var(--gold) 52%, #ea580c 100%);
-      color: #05070c; border: none;
-      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.32);
-    }
-    button.google-btn {
-      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18);
-      display: inline-flex; align-items: center; gap: 8px;
-    }
-    button.ghost { background: transparent; color: var(--muted); }
-    button.ghost:hover { color: var(--text); background: rgba(255,255,255,0.04); }
-
-    .wrap { max-width: 1220px; margin: 28px auto; padding: 0 20px 64px; }
-
-    /* Hero / HUD */
-    .hud {
-      position: relative; overflow: hidden;
-      border-radius: 26px; padding: 26px 30px; margin-bottom: 24px;
-      background: linear-gradient(135deg, rgba(16, 24, 43, 0.9), rgba(9, 13, 24, 0.85));
-      border: 1px solid var(--line);
-      box-shadow: 0 24px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12);
-      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px;
-    }
-    .hud::before {
-      content: ""; position: absolute; width: 320px; height: 320px; right: -80px; top: -120px; border-radius: 999px;
-      background: radial-gradient(circle, rgba(245, 158, 11, 0.24), transparent 70%); pointer-events: none;
-    }
-    .season-pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
-      padding: 5px 12px; border-radius: 999px;
-      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(251, 191, 36, 0.35); color: var(--gold-hi);
-      margin-bottom: 10px;
-    }
-    .season-pill i { width: 7px; height: 7px; border-radius: 999px; background: var(--gold-hi); box-shadow: 0 0 10px var(--gold-hi); }
-    .hud h1 { font-family: 'Syne', sans-serif; font-size: clamp(1.5rem, 3vw, 2.2rem); margin: 0 0 6px; letter-spacing: 0.03em; }
-    .hud-stats { display: grid; grid-template-columns: repeat(4, minmax(110px, 1fr)); gap: 10px; width: 100%; max-width: 560px; }
-    @media (max-width: 640px) { .hud-stats { grid-template-columns: repeat(2, 1fr); } }
-    .stat {
-      padding: 12px 14px; border-radius: 16px;
-      background: rgba(255,255,255,0.03); border: 1px solid var(--line);
-    }
-    .stat span { display: block; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-    .stat strong { font-size: 1.05rem; margin-top: 2px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    /* Arena */
-    .arena { display: grid; grid-template-columns: 1fr auto 1fr; gap: 22px; align-items: center; }
-    @media (max-width: 900px) { .arena { grid-template-columns: 1fr; } .vs-ring { margin: 0 auto; } }
-    .vs-ring {
-      width: 72px; height: 72px; border-radius: 999px; display: grid; place-items: center;
-      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem; color: #04060b;
-      background: conic-gradient(from 0deg, var(--gold-hi), var(--cyan-hi), var(--violet), var(--gold-hi));
-      box-shadow: 0 0 40px rgba(6, 182, 212, 0.35);
-      position: relative;
-    }
-    .vs-ring::after { content: "VS"; position: relative; z-index: 1; }
-    .vs-ring::before {
-      content: ""; position: absolute; inset: 3px; border-radius: 999px;
-      background: radial-gradient(circle at 30% 30%, #ffffff, var(--cyan-hi));
-    }
-
-    /* Kartlar */
-    .card {
-      position: relative; border-radius: 24px; overflow: hidden;
-      background: var(--surface); border: 1px solid var(--line);
-      display: flex; flex-direction: column; transition: 0.25s cubic-bezier(.2,.8,.2,1);
-      box-shadow: 0 18px 44px rgba(0,0,0,0.38);
-    }
-    .card:hover { transform: translateY(-5px); border-color: rgba(251, 191, 36, 0.45); }
-    .card[data-rarity="Legendary"] { border-color: rgba(245, 158, 11, 0.34); }
-    .card[data-rarity="Epic"] { border-color: rgba(168, 85, 247, 0.34); }
-    .card[data-rarity="Rare"] { border-color: rgba(6, 182, 212, 0.32); }
-    .card-media { position: relative; height: 300px; background: #070b14; overflow: hidden; }
-    .card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: 0.35s ease; }
-    .card:hover .card-media img { transform: scale(1.04); }
-    .card-media::after {
-      content: ""; position: absolute; inset: 0; pointer-events: none;
-      background: linear-gradient(to top, rgba(12, 18, 32, 0.96) 0%, transparent 55%);
-    }
-    .rarity-chip {
-      position: absolute; top: 14px; left: 14px; z-index: 2;
-      font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase;
-      padding: 5px 11px; border-radius: 999px; backdrop-filter: blur(10px);
-      background: rgba(4, 6, 11, 0.68); border: 1px solid rgba(255,255,255,0.18); color: var(--gold-hi);
-    }
-    .card-body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 11px; flex: 1; }
-    .card-title { font-family: 'Syne', sans-serif; font-size: 1.2rem; margin: 0; }
-    .meter { height: 7px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
-    .meter > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan-hi), var(--gold-hi)); }
-
-    .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 18px; }
-    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-    .toolbar-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-
-    table {
-      width: 100%; border-collapse: collapse; border-radius: 22px; overflow: hidden;
-      background: var(--surface); border: 1px solid var(--line);
-    }
-    th, td { padding: 15px 18px; border-bottom: 1px solid var(--line); text-align: left; }
-    th { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); background: rgba(255,255,255,0.02); }
-    tr:last-child td { border-bottom: none; }
-
-    .panel { max-width: 620px; padding: 26px; gap: 14px; }
-    .toast {
-      margin-bottom: 18px; padding: 13px 18px; border-radius: 16px;
-      background: rgba(6, 182, 212, 0.12); border: 1px solid rgba(103, 232, 249, 0.35);
-      color: var(--cyan-hi); font-size: 0.92rem;
-    }
-    .muted { color: var(--muted); font-size: 0.88rem; }
-    .hidden { display: none !important; }
-    .profile-head { display: flex; align-items: center; gap: 16px; }
-    .avatar { width: 64px; height: 64px; border-radius: 20px; object-fit: cover; border: 1.5px solid var(--gold); background: #0b1220; }
-
-    footer {
-      max-width: 1220px; margin: 24px auto 40px; padding: 20px 24px;
-      border-top: 1px solid var(--line); color: var(--muted);
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 0.86rem;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KARTLİG | Kart oylama ligi</title>
+<meta name="description" content="KARTLİG: iki karttan birini seç, lig sıralamasını belirle. Bahtiyar Sarı'nın bağımsız projesi.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232446d8'/><path d='M7 22V11l5 4 4-7 4 7 5-4v11z' fill='%23ffd35a'/></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f5fa;--box:#fff;--ink:#141b2d;--mut:#5b657d;--line:#dfe3ee;--blue:#2446d8;--gold:#ffd35a}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1424;--box:#1a2136;--ink:#eef1fa;--mut:#a3adc6;--line:#2c3552;--blue:#4a68ee}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+.w{max-width:880px;margin:auto;padding:0 16px}
+header{display:flex;justify-content:space-between;align-items:center;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:14px}
+.logo{font-size:1.5rem;font-weight:800;color:inherit;text-decoration:none}
+h1{font-size:clamp(2rem,8vw,3.2rem);line-height:1.1;margin:0 0 10px}h2{margin:28px 0 12px;font-size:1.3rem}
+p{margin:8px 0}.mut{color:var(--mut)}.c{text-align:center}
+button,input,.btn{font:inherit;font-weight:600;color:var(--ink);background:var(--box);border:1px solid var(--line);border-radius:12px;padding:11px 16px;text-decoration:none}
+button,.btn{cursor:pointer;display:inline-block}
+.main{background:var(--blue);border-color:var(--blue);color:#fff}.del{color:#d93a4a}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--box);border-top:1px solid var(--line)}
+nav a{flex:1;max-width:120px;text-align:center;padding:10px 2px;border-radius:10px;color:var(--mut);text-decoration:none;font-weight:600;font-size:.88rem}
+nav a[aria-current]{background:var(--blue);color:#fff}
+.hero{background:linear-gradient(135deg,#2446d8,#17236b);color:#fff;border-radius:24px;padding:28px 22px}
+.hero .btn{border:0;margin:8px 6px 0 0}.hero .main{background:var(--gold);color:#141b2d}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+.box,.stats div,li,details{background:var(--box);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stats b{display:block;font-size:1.5rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end;text-align:center}
+.three>:first-child{order:2}.three>:nth-child(2){order:1;padding:0 5px}.three>:nth-child(3){order:3;padding:0 8px}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:640px;margin:14px auto;text-align:center}
+.pic{padding:0;border:0;background:none;width:100%;border-radius:12px}
+.pic img{width:100%;aspect-ratio:9/16;object-fit:contain;display:block;border-radius:12px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
+ol{list-style:none;padding:0}li{display:flex;align-items:center;gap:12px;margin-bottom:8px;padding:8px 14px}
+li .pic{width:44px;flex:none}li span{flex:1;min-width:0}li small{display:block;color:var(--mut)}
+details{margin-bottom:8px}summary{cursor:pointer;font-weight:600}
+form{display:grid;gap:10px}input[type=search]{width:100%;margin-bottom:12px}
+footer{margin:32px 0 8px;font-size:.88rem}footer a{color:inherit}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--box);color:var(--ink);padding:12px;width:min(92vw,42vh);text-align:center}
+dialog::backdrop{background:#000c}dialog img{width:100%;border-radius:10px}
+#msg{position:fixed;left:16px;right:16px;bottom:90px;z-index:9;max-width:460px;margin:auto;background:var(--ink);color:var(--bg);padding:12px;border-radius:12px;text-align:center}
+[hidden]{display:none!important}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <svg id="brandLogo" width="42" height="42" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="lg1" x1="2" y1="2" x2="62" y2="62" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#FEF08A"/>
-            <stop offset="50%" stop-color="#F59E0B"/>
-            <stop offset="100%" stop-color="#06B6D4"/>
-          </linearGradient>
-        </defs>
-        <rect x="2" y="2" width="60" height="60" rx="18" fill="#080d19" stroke="url(#lg1)" stroke-width="2.4"/>
-        <path d="M32 10L50 17.5V32.5C50 43.8 42.3 52 32 55.6C21.7 52 14 43.8 14 32.5V17.5L32 10Z" fill="#0f172a" stroke="url(#lg1)" stroke-width="2.2"/>
-        <path d="M22 25L42 43M42 25L22 43" stroke="#67E8F9" stroke-width="3.2" stroke-linecap="round"/>
-        <path d="M21 21L27 26.5L32 17L37 26.5L43 21L40 30H24L21 21Z" fill="#FDE047"/>
-      </svg>
-      <div>
-        <div class="brand-title">KARTLİG</div>
-      </div>
-      <span class="brand-tag">BABTI · 314</span>
-    </div>
-
-    <nav class="nav">
-      <button data-tab="duel" class="active">Düello</button>
-      <button data-tab="league" class="ghost">Lig</button>
-      <button data-tab="showcase" class="ghost">Vitrin</button>
-      <button data-tab="submit" class="ghost">İstek &amp; Kart</button>
-      <button data-tab="account" class="ghost">Hesap</button>
-      <button id="dlLogo" class="ghost" type="button">Logo SVG</button>
-      <button id="googleTopBtn" class="google-btn" type="button">Google Giriş</button>
-    </nav>
-  </header>
-
-  <main class="wrap">
-    <section class="hud">
-      <div>
-        <div class="season-pill"><i></i><span id="seasonBadge">SEZON 1 · AKTİF</span></div>
-        <h1 id="seasonTitle">KARTLİG · Hyper Arena</h1>
-        <div class="muted" id="seasonSub">İmza: Bahtiyar Sarı (Babti) · 314 · Canlı 1v1 Elo Ligi</div>
-      </div>
-      <div class="hud-stats">
-        <div class="stat"><span>Lider</span><strong id="leader">-</strong></div>
-        <div class="stat"><span>Kart</span><strong id="cardCount">0</strong></div>
-        <div class="stat"><span>Düello</span><strong id="duelCount">0</strong></div>
-        <div class="stat"><span>Hesap</span><strong id="accountPill">Bağlı Değil</strong></div>
-      </div>
-    </section>
-
-    <div id="toast" class="toast hidden"></div>
-
-    <!-- Düello -->
-    <section id="tab-duel">
-      <div class="toolbar">
-        <div class="muted">Kazananı seç · Elo puanı anında güncellenir</div>
-        <button id="rerollBtn" type="button">Yeni Eşleşme</button>
-      </div>
-      <div id="duelArena" class="arena"></div>
-    </section>
-
-    <!-- Lig -->
-    <section id="tab-league" class="hidden">
-      <table>
-        <thead>
-          <tr><th>#</th><th>Kart</th><th>Sınıf</th><th>Elo</th><th>G / M</th><th>Oran</th></tr>
-        </thead>
-        <tbody id="leagueBody"></tbody>
-      </table>
-    </section>
-
-    <!-- Vitrin -->
-    <section id="tab-showcase" class="hidden">
-      <div class="toolbar">
-        <div class="toolbar-group">
-          <input id="searchInput" placeholder="Kart veya unvan ara..." style="min-width:230px;" />
-          <select id="rarityFilter">
-            <option value="ALL">Tüm Sınıflar</option>
-            <option>Legendary</option>
-            <option>Epic</option>
-            <option>Rare</option>
-            <option>Common</option>
-          </select>
-        </div>
-        <select id="sortSelect">
-          <option value="elo">Elo Sıralaması</option>
-          <option value="wins">Galibiyet</option>
-          <option value="name">Alfabetik</option>
-        </select>
-      </div>
-      <div id="showcaseGrid" class="grid-cards"></div>
-    </section>
-
-    <!-- İstek & Kart -->
-    <section id="tab-submit" class="hidden">
-      <form id="submitForm" class="card panel">
-        <h2 class="card-title">Kart Önerisi &amp; İstek Kutusu</h2>
-        <div class="muted">Gönderimler <strong>bahtiyrar12@gmail.com</strong> adresine iletilir.</div>
-        <input name="name" placeholder="Kart adı" required />
-        <input name="title" placeholder="Unvan / etiket" required />
-        <select name="rarity">
-          <option>Common</option>
-          <option>Rare</option>
-          <option>Epic</option>
-          <option selected>Legendary</option>
-        </select>
-        <input name="img_url" placeholder="Görsel URL (https://...) veya dosya seç" />
-        <input id="fileInput" type="file" accept="image/*" />
-        <textarea name="note" rows="3" placeholder="Sezon önerisi, not veya mesaj..."></textarea>
-        <div class="toolbar-group">
-          <button class="cta" type="submit">Mail ile Gönder &amp; Ekle</button>
-          <button id="localAddBtn" type="button">Sadece Vitrinde Dene</button>
-        </div>
-      </form>
-    </section>
-
-    <!-- Hesap -->
-    <section id="tab-account" class="hidden">
-      <div class="card panel">
-        <div class="profile-head">
-          <img id="avatarImg" class="avatar" src="" alt="Avatar" />
-          <div>
-            <div id="accName" style="font-family:'Syne',sans-serif; font-weight:800; font-size:1.15rem;">Misafir</div>
-            <div id="accEmail" class="muted">Gerçek Google hesabı için Supabase OAuth bağla.</div>
-          </div>
-        </div>
-        <div class="toolbar-group">
-          <button id="googleAccountBtn" class="cta" type="button">Google ile Giriş Yap</button>
-          <button id="logoutBtn" class="ghost" type="button">Çıkış Yap</button>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div><strong>KARTLİG</strong> · İmza: <strong>Bahtiyar Sarı (Babti)</strong> · 12</div>
-    <div><a href="mailto:bahtiyrar12@gmail.com" style="color:var(--cyan-hi); text-decoration:none;">bahtiyrar12@gmail.com</a></div>
-  </footer>
-
-  <script type="module">
-    // =========================================================================
-    // NETLIFY'DA YENİ SEZON / LİG DEĞİŞTİRİRKEN SADECE BURAYI DÜZENLE
-    // =========================================================================
-    const CONFIG = {
-      seasonNumber: 1,
-      seasonBadge: 'SEZON 1 · AKTİF',
-      seasonTitle: 'KARTLİG · Hyper Arena',
-      seasonSub: 'İmza: Bahtiyar Sarı (Babti) · 314 · Canlı 1v1 Elo Ligi',
-      contactEmail: 'bahtiyrar12@gmail.com',
-      webhookUrl: '',       // İsteğe bağlı: Formspree / Make / n8n URL
-      supabaseUrl: 'https://vehqrrdfinnwhpwliinp.supabase.co',      // Gerçek Google OAuth için Supabase URL
-      supabaseAnonKey: 'sb_publishable_juxsogfaO90nmnpCYRaGqg_9QtO-YXu'   // Gerçek Google OAuth için Supabase Anon Key
-    };
-    // =========================================================================
-
-    const STORAGE_KEY = `kartlig_hyper_s${CONFIG.seasonNumber}`;
-    const logoSvg = document.getElementById('brandLogo').outerHTML;
-    document.getElementById('favicon').href = 'data:image/svg+xml;utf8,' + encodeURIComponent(logoSvg);
-
-    const art = (t, s, a, b) => 'data:image/svg+xml;utf8,' + encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="440">
-        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${a}"/><stop offset="100%" stop-color="${b}"/></linearGradient></defs>
-        <rect width="640" height="440" fill="url(#g)"/>
-        <rect x="24" y="24" width="592" height="392" rx="26" fill="rgba(4,6,11,0.48)" stroke="#fde047" stroke-opacity="0.7" stroke-width="2.5"/>
-        <text x="320" y="206" text-anchor="middle" fill="#fff" font-size="44" font-family="system-ui,sans-serif" font-weight="800">${t}</text>
-        <text x="320" y="256" text-anchor="middle" fill="#67e8f9" font-size="20" font-family="system-ui,sans-serif">${s}</text>
-      </svg>`
-    );
-
-    const seed = () => ({
-      duels: 0,
-      cards: [
-        { id: '1', name: 'KADİM AĞA', title: 'Yüce Yaylalar', rarity: 'Legendary', elo: 1280, wins: 5, losses: 1, img: art('KADİM AĞA', 'BABTI · 314', '#92400e', '#090d16') },
-        { id: '2', name: 'İMZACI', title: 'Evrak Bükücü', rarity: 'Legendary', elo: 1245, wins: 4, losses: 2, img: art('İMZACI', 'KARTLİG', '#0e7490', '#060913') },
-        { id: '3', name: 'GÖLGE HÜKÜMDARI', title: 'Gece Vardiyası', rarity: 'Epic', elo: 1315, wins: 6, losses: 1, img: art('GÖLGE', 'HYPER ARENA', '#581c87', '#060913') },
-        { id: '4', name: 'TURBO 314', title: 'Son Viraj', rarity: 'Rare', elo: 1205, wins: 2, losses: 3, img: art('TURBO 314', '314 SERİ', '#9f1239', '#090d16') }
-      ]
-    });
-
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || seed();
-    let pair = [];
-    let user = null;
-    let sb = null;
-
-    if (CONFIG.supabaseUrl && CONFIG.supabaseAnonKey) {
-      const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
-      sb = createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey);
-      const { data } = await sb.auth.getSession();
-      user = data.session?.user || null;
-      sb.auth.onAuthStateChange((_e, sess) => { user = sess?.user || null; renderAccount(); });
+<div class="w">
+<header><a class="logo" href="#ana">👑 KARTLİG</a><button id="auth">Giriş yap</button></header>
+<main id="view"><p class="c mut">Yükleniyor…</p></main>
+<footer class="c mut">© 2026 Bahtiyar Sarı (Babti). Tüm hakları saklıdır.<br>Bağımsız bir projedir. <a href="#hakkinda">Lisans ve gizlilik</a></footer>
+</div>
+<nav id="nav"></nav>
+<dialog id="big"></dialog>
+<div id="msg" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const ADMIN='bahtiyrar12@gmail.com',MAIL='mailto:'+ADMIN;
+const sb=window.supabase?.createClient('https://vehqrrdfinnwhpwliinp.supabase.co','sb_publishable_juxsogfaO90nmnpCYRaGqg_9QtO-YXu');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Europe/Istanbul'});
+const key=(a,b)=>[a,b].sort().join('-');
+let cards=[['KING AMED','king-amed'],['MUHAMMED (Amed)','muhammed-amed'],['MUHAMMED (GS)','muhammed-gs'],['ŞİYAR','siyar'],['AKIN','akin'],['ÂŞTİ','asti'],['XAL HABİP','xal-habip'],['CABO','cabo'],['YUSUF','yusuf'],['HARUN','harun']].map((c,i)=>({id:i,name:c[0],img:c[1]+'.jpg',elo:1200,wins:0,losses:0}));
+let cfg={daily_limit:10,open:true},user=null,live=false,ready=false,votes=[],pair=null,busy=false,timer;
+const admin=()=>live&&user?.email===ADMIN;
+const rank=()=>[...cards].sort((a,b)=>b.elo-a.elo||b.wins-a.wins||a.name.localeCompare(b.name,'tr'));
+function say(t){const m=$('#msg');m.textContent=t;m.hidden=false;clearTimeout(timer);timer=setTimeout(()=>m.hidden=true,4000)}
+async function load(){
+  if(sb)try{
+    const [c,s]=await Promise.all([sb.from('kl_cards').select('*'),sb.from('kl_settings').select('*').single()]);
+    live=!c.error&&!s.error;
+    if(live){cards=c.data;cfg=s.data}
+    votes=live&&user?(await sb.from('kl_votes').select('winner,loser,created_at').eq('user_id',user.id)).data||[]:[];
+  }catch{live=false}
+  ready=true;pair=null;render();
+}
+function pick(){
+  const done=new Set(votes.map(v=>key(v.winner,v.loser))),all=[];
+  cards.forEach((a,i)=>cards.slice(i+1).forEach(b=>done.has(key(a.id,b.id))||all.push([a,b])));
+  const p=all[Math.random()*all.length|0];
+  return p&&(Math.random()<.5?p:[p[1],p[0]]);
+}
+const pic=(c,act='zoom')=>`<button class="pic" data-act="${act}" data-id="${c.id}" aria-label="${esc(c.name)}"><img src="${esc(c.img)}" alt="" loading="lazy"></button>`;
+const note=(t,extra='')=>`<div class="box c"><p>${t}</p>${extra}</div>`;
+const pages={
+ana(){const r=rank();return `<section class="hero"><h1>Kartını seç, ligi belirle</h1><p>İki karttan beğendiğine dokun. Her oy sıralamayı değiştirir.</p><a class="btn main" href="#oyla">Oy ver</a><button class="btn" data-act="share">Arkadaşına gönder</button></section>
+<div class="stats"><div><b>${cards.length}</b>kart</div><div><b>${cards.reduce((n,c)=>n+c.wins,0)}</b>oy</div><div><b>${cfg.daily_limit}</b>günlük hak</div></div>
+<h2>İlk üç</h2><div class="three">${r.slice(0,3).map((c,i)=>`<div>${pic(c)}<b>${i+1}. ${esc(c.name)}</b><br><span class="mut">${c.elo} puan</span></div>`).join('')}</div>
+<h2>Nasıl oynanır?</h2><ol><li><b>1</b><span>Google hesabınla giriş yap</span></li><li><b>2</b><span>İki karttan birini seç</span></li><li><b>3</b><span>Sıralamada yerleri izle</span></li></ol>`},
+oyla(){
+  if(!live)return '<h2>Oyla</h2>'+note('Oylama şu an hazır değil. Biraz sonra tekrar dene.');
+  if(!cfg.open)return '<h2>Oyla</h2>'+note('Oylama şimdilik kapalı.');
+  if(!user)return '<h2>Oyla</h2>'+note('Oy vermek için giriş yapman gerekiyor.','<button class="main" data-act="login">Google ile giriş yap</button><p class="mut">Giriş açılmazsa siteyi Safari veya Chrome’da aç.</p>');
+  const used=votes.filter(v=>day(v.created_at)===day(Date.now())).length,left=Math.max(0,cfg.daily_limit-used);
+  const head=`<h2>Hangisi daha iyi?</h2><p class="mut">Bugün ${left} oy hakkın kaldı.</p><div class="bar"><i style="width:${left/cfg.daily_limit*100}%"></i></div>`;
+  if(!left)return head+note('Bugünlük bu kadar. Yarın tekrar gel.','<a class="btn" href="#lig">Sıralamaya bak</a>');
+  pair=pair||pick();
+  if(!pair)return head+note('Bütün eşleşmeleri oyladın.');
+  return head+`<div class="duel">${pair.map(c=>`<div>${pic(c,'vote')}<p><b>${esc(c.name)}</b></p><button data-act="zoom" data-id="${c.id}">İncele</button></div>`).join('')}</div><p class="c mut">Oyunu vermek için karta dokun.</p><p class="c"><button data-act="skip">Başka eşleşme göster</button></p>`},
+lig(){return `<h2>Lig sıralaması</h2><ol>${rank().map((c,i)=>`<li><b>${['🥇','🥈','🥉'][i]||i+1}</b>${pic(c)}<span>${esc(c.name)}<small>${c.wins} galibiyet, ${c.losses} mağlubiyet</small></span><b>${c.elo}</b></li>`).join('')}</ol>`},
+kartlar(){return `<h2>Tüm kartlar</h2><input type="search" id="q" placeholder="İsim ara" aria-label="İsim ara"><div class="grid">${rank().map(c=>`<div data-name="${esc(c.name.toLocaleLowerCase('tr'))}">${pic(c)}</div>`).join('')}</div>`},
+hakkinda(){const d=(t,x)=>`<details><summary>${t}</summary><p>${x}</p></details>`;return `<h2>Hakkında</h2><p>KARTLİG, Bahtiyar Sarı’nın (Babti) kurduğu ve yönettiği bağımsız bir kart oylama ligidir.</p>
+${d('Kurallar ve puanlama',`Her kart 1200 puanla başlar. Güçlü rakibi yenen daha çok puan alır. Kişi başı günde ${cfg.daily_limit} oy verilir, aynı eşleşme bir kez oylanır.`)}
+${d('Lisans ve sahiplik','© 2026 Bahtiyar Sarı. Projenin adı, tasarımı, kodu ve özgün içerikleri ona aittir. İzinsiz kopyalanamaz, dağıtılamaz veya ticari amaçla kullanılamaz. <a href="LICENSE.txt">Lisans metni</a>')}
+${d('Gizlilik','Google ile girişte adın, e-postan ve profil resmin Supabase’de saklanır. Oyların hesabınla eşleştirilir; bu, oy sınırını uygulamak içindir. Verilerinin silinmesini e-postayla isteyebilirsin.')}
+${d('Fotoğraflar ve haklar','Fotoğraflardaki kişiler kartının kaldırılmasını istediği an e-posta gönderebilir. Kulüp adları ve armaları sahiplerine aittir; KARTLİG hiçbir kulüple bağlantılı değildir.')}
+<p><a class="btn" href="${MAIL}">İletişime geç</a></p>`},
+yonetim(){return `<h2>Yönetim</h2><form class="box" id="add"><b>Yeni kart</b><input name="name" placeholder="Kart adı" maxlength="30" required><input name="file" type="file" accept="image/*" required><button class="main">Kartı ekle</button></form>
+<h2>Ayarlar</h2><form class="box" id="set"><label>Günlük oy hakkı <input name="n" type="number" min="1" max="100" value="${cfg.daily_limit}"></label><label><input name="open" type="checkbox" ${cfg.open?'checked':''}> Oylama açık</label><button class="main">Ayarları kaydet</button></form>
+<h2>Kartlar</h2><ol>${rank().map(c=>`<li><span>${esc(c.name)}</span><button data-act="ren" data-id="${c.id}">Adını değiştir</button><button class="del" data-act="del" data-id="${c.id}">Sil</button></li>`).join('')}</ol><button class="del" data-act="reset">Ligi sıfırla</button>`}
+};
+function render(){
+  if(!ready)return;
+  let tab=location.hash.slice(1);
+  if(!Object.hasOwn(pages,tab)||(tab==='yonetim'&&!admin()))tab='ana';
+  const names={ana:'Ana sayfa',oyla:'Oyla',lig:'Sıralama',kartlar:'Kartlar',...(admin()&&{yonetim:'Yönetim'})};
+  $('#nav').innerHTML=Object.entries(names).map(([k,v])=>`<a href="#${k}"${k===tab?' aria-current="page"':''}>${v}</a>`).join('');
+  $('#auth').textContent=user?'Çıkış yap':'Giriş yap';
+  $('#view').innerHTML=pages[tab]();
+}
+function login(){
+  if(!sb)return say('Bağlantı kurulamadı. Sayfayı yenile.');
+  sessionStorage.setItem('go','oyla');
+  sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
+}
+async function done(res,ok){say(res.error?res.error.message:ok);await load()}
+$('#auth').onclick=()=>user?sb.auth.signOut():login();
+onhashchange=()=>{render();scrollTo(0,0)};
+document.oninput=e=>{if(e.target.id==='q'){const q=e.target.value.toLocaleLowerCase('tr');document.querySelectorAll('[data-name]').forEach(x=>x.hidden=!x.dataset.name.includes(q))}};
+document.onclick=async e=>{
+  const el=e.target.closest('[data-act]');if(!el||busy)return;
+  const {act,id}=el.dataset,c=cards.find(x=>String(x.id)===id);
+  if(act==='login')login();
+  if(act==='skip'){pair=null;render()}
+  if(act==='close')$('#big').close();
+  if(act==='zoom'){const n=rank().indexOf(c)+1;$('#big').innerHTML=`<img src="${esc(c.img)}" alt="${esc(c.name)}"><p><b>${n}. sırada</b>, ${c.elo} puan</p><button data-act="close">Kapat</button>`;$('#big').showModal()}
+  if(act==='share'){const url=location.origin+location.pathname;try{navigator.share?await navigator.share({title:'KARTLİG',url}):(await navigator.clipboard.writeText(url),say('Bağlantı kopyalandı'))}catch{}}
+  busy=true;
+  try{
+    if(act==='vote')await done(await sb.rpc('kl_vote',{w:c.id,l:pair.find(x=>x!==c).id}),'Oyun kaydedildi');
+    if(act==='ren'){const name=prompt('Yeni ad',c.name)?.trim();if(name)await done(await sb.from('kl_cards').update({name}).eq('id',c.id),'Ad değiştirildi')}
+    if(act==='del'&&confirm(c.name+' silinsin mi?')){
+      const r=await sb.from('kl_cards').delete().eq('id',c.id);
+      if(!r.error&&c.img.includes('/kartlar/'))await sb.storage.from('kartlar').remove([c.img.split('/').pop()]);
+      await done(r,'Kart silindi');
     }
-
-    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    const toast = (m) => { const el = document.getElementById('toast'); el.textContent = m; el.classList.remove('hidden'); };
-
-    function pickPair() {
-      if (state.cards.length < 2) { pair = []; return; }
-      const i = Math.floor(Math.random() * state.cards.length);
-      let j = Math.floor(Math.random() * state.cards.length);
-      if (i === j) j = (i + 1) % state.cards.length;
-      pair = [state.cards[i], state.cards[j]];
+    if(act==='reset'&&confirm('Tüm oylar ve puanlar sıfırlansın mı? Geri alınamaz.'))await done(await sb.rpc('kl_reset'),'Lig sıfırlandı');
+  }finally{busy=false}
+};
+document.onsubmit=async e=>{
+  e.preventDefault();if(busy)return;busy=true;
+  const f=e.target,el=f.elements;
+  try{
+    if(f.id==='set')await done(await sb.from('kl_settings').update({daily_limit:+el.n.value,open:el.open.checked}).eq('id',1),'Ayarlar kaydedildi');
+    else{
+      say('Kart yükleniyor…');
+      const bmp=await createImageBitmap(el.file.files[0]),cv=document.createElement('canvas'),k=Math.min(1,720/bmp.width);
+      cv.width=bmp.width*k;cv.height=bmp.height*k;cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+      const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.82)),file=Date.now()+'.jpg',st=sb.storage.from('kartlar');
+      const up=await st.upload(file,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;
+      await done(await sb.from('kl_cards').insert({name:el.namedItem('name').value.trim(),img:st.getPublicUrl(file).data.publicUrl}),'Kart eklendi');
     }
-
-    function cardMarkup(c, btn = '') {
-      const pct = Math.min(100, Math.max(12, ((c.elo - 900) / 700) * 100));
-      return `
-        <article class="card" data-rarity="${c.rarity}">
-          <div class="card-media">
-            <span class="rarity-chip">${c.rarity}</span>
-            <img src="${c.img}" alt="${c.name}" loading="lazy" />
-          </div>
-          <div class="card-body">
-            <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
-              <h3 class="card-title">${c.name}</h3>
-              <strong>${c.elo}</strong>
-            </div>
-            <div class="muted">${c.title} · ${c.wins}G / ${c.losses}M</div>
-            <div class="meter"><i style="width:${pct}%"></i></div>
-            ${btn}
-          </div>
-        </article>
-      `;
-    }
-
-    function renderAccount() {
-      const name = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Misafir';
-      const email = user?.email || 'Google OAuth bağlı değil (sahte hesap kapalı).';
-      document.getElementById('accountPill').textContent = user ? name : 'Bağlı Değil';
-      document.getElementById('googleTopBtn').textContent = user ? name : 'Google Giriş';
-      document.getElementById('accName').textContent = name;
-      document.getElementById('accEmail').textContent = email;
-      document.getElementById('avatarImg').src = user?.user_metadata?.avatar_url || art('K', '314', '#1e293b', '#090d16');
-    }
-
-    function render() {
-      document.getElementById('seasonBadge').textContent = CONFIG.seasonBadge;
-      document.getElementById('seasonTitle').textContent = CONFIG.seasonTitle;
-      document.getElementById('seasonSub').textContent = CONFIG.seasonSub;
-
-      const ranked = [...state.cards].sort((a, b) => b.elo - a.elo);
-      document.getElementById('leader').textContent = ranked[0]?.name || '-';
-      document.getElementById('cardCount').textContent = state.cards.length;
-      document.getElementById('duelCount').textContent = state.duels;
-
-      if (pair.length < 2) pickPair();
-      document.getElementById('duelArena').innerHTML = pair.length === 2
-        ? `${cardMarkup(pair[0], `<button class="cta" onclick="vote('${pair[0].id}','${pair[1].id}')">Kazansın</button>`)}
-           <div class="vs-ring"></div>
-           ${cardMarkup(pair[1], `<button class="cta" onclick="vote('${pair[1].id}','${pair[0].id}')">Kazansın</button>`)}`
-        : '<div class="muted">En az 2 kart gerekli.</div>';
-
-      document.getElementById('leagueBody').innerHTML = ranked.map((c, i) => {
-        const tot = c.wins + c.losses;
-        const rate = tot ? Math.round((c.wins / tot) * 100) : 0;
-        return `<tr><td>${i + 1}</td><td><strong>${c.name}</strong></td><td>${c.rarity}</td><td>${c.elo}</td><td>${c.wins} / ${c.losses}</td><td>%${rate}</td></tr>`;
-      }).join('');
-
-      const q = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
-      const rar = document.getElementById('rarityFilter')?.value || 'ALL';
-      const sort = document.getElementById('sortSelect')?.value || 'elo';
-      const items = ranked
-        .filter(c => (rar === 'ALL' || c.rarity === rar) && (!q || c.name.toLowerCase().includes(q) || c.title.toLowerCase().includes(q)))
-        .sort((a, b) => sort === 'wins' ? b.wins - a.wins : sort === 'name' ? a.name.localeCompare(b.name) : b.elo - a.elo);
-      document.getElementById('showcaseGrid').innerHTML = items.map(c => cardMarkup(c)).join('');
-
-      renderAccount();
-      save();
-    }
-
-    window.vote = (wId, lId) => {
-      const w = state.cards.find(x => x.id === wId);
-      const l = state.cards.find(x => x.id === lId);
-      if (!w || !l) return;
-      const exp = 1 / (1 + Math.pow(10, (l.elo - w.elo) / 400));
-      const d = Math.max(1, Math.round(24 * (1 - exp)));
-      w.elo += d; w.wins += 1;
-      l.elo = Math.max(100, l.elo - d); l.losses += 1;
-      state.duels += 1;
-      toast(`${w.name} +${d} Elo`);
-      pickPair();
-      render();
-    };
-
-    async function realGoogleLogin() {
-      if (!sb) {
-        toast('Google girişi için CONFIG içine supabaseUrl ve supabaseAnonKey girmen lazım.');
-        return;
-      }
-      await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
-    }
-
-    document.getElementById('googleTopBtn').onclick = realGoogleLogin;
-    document.getElementById('googleAccountBtn').onclick = realGoogleLogin;
-    document.getElementById('logoutBtn').onclick = async () => {
-      if (sb) await sb.auth.signOut();
-      user = null;
-      renderAccount();
-      toast('Çıkış yapıldı.');
-    };
-
-    document.querySelectorAll('nav button[data-tab]').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('nav button[data-tab]').forEach(b => { b.classList.remove('active'); b.classList.add('ghost'); });
-        btn.classList.remove('ghost'); btn.classList.add('active');
-        ['duel','league','showcase','submit','account'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab));
-      };
-    });
-
-    document.getElementById('rerollBtn').onclick = () => { pickPair(); render(); };
-    ['searchInput','rarityFilter','sortSelect'].forEach(id => document.getElementById(id)?.addEventListener('input', render));
-
-    async function sendForm(e, openMail) {
-      e.preventDefault();
-      const form = document.getElementById('submitForm');
-      const fd = new FormData(form);
-      const name = fd.get('name').toString().trim().toUpperCase();
-      const title = fd.get('title').toString().trim();
-      const rarity = fd.get('rarity').toString();
-      const note = fd.get('note').toString().trim();
-      let img = (fd.get('img_url') || '').toString().trim();
-      const file = document.getElementById('fileInput').files[0];
-
-      if (!img && file) img = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(file); });
-      if (!img) img = art(name, rarity, '#1e293b', '#060913');
-
-      state.cards.push({ id: String(Date.now()), name, title, rarity, elo: 1200, wins: 0, losses: 0, img });
-
-      if (CONFIG.webhookUrl) {
-        fetch(CONFIG.webhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, title, rarity, note, sender: user?.email || 'anonim', season: CONFIG.seasonNumber })
-        }).catch(() => {});
-      }
-
-      if (openMail) {
-        const sub = encodeURIComponent(`[KARTLİG S${CONFIG.seasonNumber}] İstek / Kart: ${name}`);
-        const body = encodeURIComponent(`Kart: ${name}\nUnvan: ${title}\nSınıf: ${rarity}\nGönderen: ${user?.email || 'Anonim'}\nNot: ${note || '-'}`);
-        window.location.href = `mailto:${CONFIG.contactEmail}?subject=${sub}&body=${body}`;
-      }
-
-      form.reset();
-      toast(openMail ? 'Mail penceresi açıldı ve kart eklendi.' : 'Kart vitrine eklendi.');
-      render();
-    }
-
-    document.getElementById('submitForm').onsubmit = (e) => sendForm(e, true);
-    document.getElementById('localAddBtn').onclick = (e) => sendForm(e, false);
-
-    document.getElementById('dlLogo').onclick = () => {
-      const blob = new Blob([logoSvg], { type: 'image/svg+xml' });
-      const u = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = u; a.download = 'kartlig-logo.svg'; a.click();
-      URL.revokeObjectURL(u);
-    };
-
-    render();
-  </script>
+  }catch(err){say('Yüklenemedi: '+err.message)}finally{busy=false}
+};
+if(sb)sb.auth.onAuthStateChange((_,s)=>{user=s?.user||null;if(user&&sessionStorage.getItem('go')){sessionStorage.removeItem('go');history.replaceState(null,'','#oyla')}setTimeout(load)});
+else load();
+</script>
 </body>
 </html>
