@@ -45,11 +45,36 @@ dialog{border:1px solid var(--line);border-radius:18px;background:var(--box);col
 dialog::backdrop{background:#000c}dialog img{width:100%;border-radius:10px}
 #msg{position:fixed;left:16px;right:16px;bottom:90px;z-index:9;max-width:460px;margin:auto;background:var(--ink);color:var(--bg);padding:12px;border-radius:12px;text-align:center}
 [hidden]{display:none!important}
+body{overflow-x:hidden}
+button,.btn{min-height:48px;transition:transform .12s}button:active,.btn:active{transform:scale(.96)}
+.vote{width:100%;font-size:1.05rem}
+.enter{animation:enter .3s ease}
+.duel>div{position:relative;transition:opacity .3s,transform .3s}
+.duel.in>div{animation:slide .4s ease both}.duel.in>div+div{animation-delay:.08s}
+.voted>div:not(.win){opacity:.35;transform:scale(.94)}
+.win .pic{box-shadow:0 0 0 4px var(--gold),0 0 32px var(--gold)}
+.gain{position:absolute;top:30%;left:0;right:0;z-index:2;font-size:2.4rem;font-weight:800;color:var(--gold);text-shadow:0 2px 8px #000;animation:rise 1.2s ease both;pointer-events:none}
+.conf{position:fixed;width:8px;height:12px;z-index:20;pointer-events:none;animation:conf .9s ease-out forwards}
+dialog[open]{animation:enter .25s}dialog[open] img{animation:flip .5s ease}
+.up{color:#1a9d5a}.down{color:#d93a4a}
+.warn{background:var(--gold);color:#141b2d;border-radius:14px;padding:12px;margin-bottom:12px}
+nav a i{display:block;font-style:normal;font-size:1.2rem}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}}
+@keyframes slide{from{opacity:0;transform:translateX(40px)}}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}30%{opacity:1}to{transform:translateY(-30px)}}
+@keyframes conf{to{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
+@keyframes flip{from{transform:perspective(800px) rotateY(90deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.conf{display:none}}
+.tiles,.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+select{font:inherit;color:var(--ink);background:var(--box);border:1px solid var(--line);border-radius:12px;padding:11px;width:100%;min-width:0}
+[aria-pressed=true]{border-color:var(--gold);background:var(--gold);color:#141b2d}
+.mid{max-width:340px;margin:auto}svg{width:100%}
 </style>
 </head>
 <body>
 <div class="w">
 <header><a class="logo" href="#ana">👑 KARTLİG</a><button id="auth">Giriş yap</button></header>
+<div class="warn" id="warn" hidden>Instagram içinde Google girişi çalışmaz. <b>⋯ → Tarayıcıda aç</b> <button data-act="copy">Linki kopyala</button></div>
 <main id="view"><p class="c mut">Yükleniyor…</p></main>
 <footer class="c mut">© 2026 Bahtiyar Sarı (Babti). Tüm hakları saklıdır.<br>Bağımsız bir projedir. <a href="#hakkinda">Lisans ve gizlilik</a></footer>
 </div>
@@ -66,6 +91,22 @@ const day=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Europe/Istanbul'}
 const key=(a,b)=>[a,b].sort().join('-');
 let cards=[['KING AMED','king-amed'],['MUHAMMED (Amed)','muhammed-amed'],['MUHAMMED (GS)','muhammed-gs'],['ŞİYAR','siyar'],['AKIN','akin'],['ÂŞTİ','asti'],['XAL HABİP','xal-habip'],['CABO','cabo'],['YUSUF','yusuf'],['HARUN','harun']].map((c,i)=>({id:i,name:c[0],img:c[1]+'.jpg',elo:1200,wins:0,losses:0}));
 let cfg={daily_limit:10,open:true},user=null,live=false,ready=false,votes=[],pair=null,busy=false,timer;
+const inApp=/Instagram|FBAN|FBAV/.test(navigator.userAgent),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let base=null,lastTab='',lastDuel='';
+if(inApp)$('#warn').hidden=false;
+function party(box){if(calm)return;const q=box.getBoundingClientRect();for(let i=0;i<28;i++){const p=document.createElement('i');p.className='conf';p.style.cssText=`left:${q.x+q.width/2}px;top:${q.y+q.height/2}px;background:hsl(${i*47} 90% 60%);--x:${Math.random()*260-130}px;--y:${Math.random()*320-180}px`;document.body.append(p);setTimeout(()=>p.remove(),1000)}}
+function count(){document.querySelectorAll('.stats b').forEach(b=>{const n=+b.textContent;if(!/^\d+$/.test(b.textContent))return;const t0=performance.now(),step=t=>{const q=Math.max(0,Math.min(1,(t-t0)/700));b.textContent=Math.round(n*q);if(q<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
+const move=(c,i)=>{const d=(base?.[c.id]||i+1)-(i+1);return d?`<small class="${d>0?'up':'down'}">${d>0?'▲':'▼'}${Math.abs(d)}</small>`:''};
+let extra=false,feed=[],counts={},mine=[],seasons=[],reqs=[],favs=[],sel=null,cmp=[],tour=null;
+try{favs=JSON.parse(localStorage.kl_fav||'[]')}catch{}
+function replay(){const R={},H={},W={},since=Date.now()-6048e5;cards.forEach(c=>{R[c.id]=1200;H[c.id]=[1200]});
+  for(const [w,l,t] of feed){if(!R[w]||!R[l])continue;const d=Math.max(1,Math.round(24*(1-1/(1+10**((R[l]-R[w])/400))))),e=Math.max(100,R[l]-d);
+    if(+new Date(t)>since){W[w]=(W[w]||0)+d;W[l]=(W[l]||0)-(R[l]-e)}R[w]+=d;R[l]=e;H[w].push(R[w]);H[l].push(e)}
+  return{H,W}}
+function king(){const t=Object.entries(replay().W).sort((a,b)=>b[1]-a[1])[0],c=t&&t[1]>0&&cards.find(x=>String(x.id)===t[0]);return c?`<h2>👑 Haftanın kralı</h2><a class="box c" style="display:block;color:inherit" href="#kart-${c.id}"><b>${esc(c.name)}</b> bu hafta +${t[1]} puan</a>`:''}
+const rate=c=>c.wins+c.losses?Math.round(100*c.wins/(c.wins+c.losses))+'%':'-';
+const soon=t=>`<h2>${t}</h2>`+note('Bu bölüm henüz hazır değil.');
+function start(){tour={round:cards.map(c=>c.id).sort(()=>Math.random()-.5),next:[]}}
 const admin=()=>live&&user?.email===ADMIN;
 const rank=()=>[...cards].sort((a,b)=>b.elo-a.elo||b.wins-a.wins||a.name.localeCompare(b.name,'tr'));
 function say(t){const m=$('#msg');m.textContent=t;m.hidden=false;clearTimeout(timer);timer=setTimeout(()=>m.hidden=true,4000)}
@@ -74,9 +115,16 @@ async function load(){
     const [c,s]=await Promise.all([sb.from('kl_cards').select('*'),sb.from('kl_settings').select('*').single()]);
     live=!c.error&&!s.error;
     if(live){cards=c.data;cfg=s.data}
+    if(live){const [f,n,z]=await Promise.all([sb.rpc('kl_feed'),sb.rpc('kl_counts'),sb.from('kl_seasons').select('*').order('id',{ascending:false})]);
+      extra=!f.error;feed=f.data||[];counts=n.data||{};seasons=z.data||[];
+      mine=extra&&user?((await sb.from('kl_reactions').select('card_id,emoji').eq('user_id',user.id)).data||[]).map(x=>x.card_id+x.emoji):[];
+      reqs=extra&&admin()?(await sb.from('kl_requests').select('*').eq('status','yeni').order('id')).data||[]:[]}
     votes=live&&user?(await sb.from('kl_votes').select('winner,loser,created_at').eq('user_id',user.id)).data||[]:[];
   }catch{live=false}
-  ready=true;pair=null;render();
+  if(live)try{base=base||JSON.parse(localStorage.kl_rank||'{}');localStorage.kl_rank=JSON.stringify(Object.fromEntries(rank().map((c,i)=>[c.id,i+1])))}catch{base={}}
+  const seen=new Set(votes.map(v=>key(v.winner,v.loser)));
+  if(pair){pair=seen.has(key(pair[0].id,pair[1].id))?null:pair.map(p=>cards.find(x=>x.id===p.id));if(pair?.some(x=>!x))pair=null}
+  ready=true;render();
 }
 function pick(){
   const done=new Set(votes.map(v=>key(v.winner,v.loser))),all=[];
@@ -87,8 +135,9 @@ function pick(){
 const pic=(c,act='zoom')=>`<button class="pic" data-act="${act}" data-id="${c.id}" aria-label="${esc(c.name)}"><img src="${esc(c.img)}" alt="" loading="lazy"></button>`;
 const note=(t,extra='')=>`<div class="box c"><p>${t}</p>${extra}</div>`;
 const pages={
-ana(){const r=rank();return `<section class="hero"><h1>Kartını seç, ligi belirle</h1><p>İki karttan beğendiğine dokun. Her oy sıralamayı değiştirir.</p><a class="btn main" href="#oyla">Oy ver</a><button class="btn" data-act="share">Arkadaşına gönder</button></section>
+ana(){const r=rank();return `<section class="hero"><h1>Kartını seç, ligi belirle</h1><p>İki karttan beğendiğine oy ver. Her oy sıralamayı değiştirir.</p><a class="btn main" href="#oyla">Oy ver</a><button class="btn" data-act="share">Arkadaşına gönder</button></section>
 <div class="stats"><div><b>${cards.length}</b>kart</div><div><b>${cards.reduce((n,c)=>n+c.wins,0)}</b>oy</div><div><b>${cfg.daily_limit}</b>günlük hak</div></div>
+${king()}<h2>Eğlence</h2><div class="tiles"><a class="btn" href="#turnuva">🎯 Turnuva</a><a class="btn" href="#karsilastir">⚖️ Karşılaştır</a><a class="btn" href="#onur">🏅 Onur listesi</a><a class="btn" href="#istek">✉️ Kart isteği</a></div>
 <h2>İlk üç</h2><div class="three">${r.slice(0,3).map((c,i)=>`<div>${pic(c)}<b>${i+1}. ${esc(c.name)}</b><br><span class="mut">${c.elo} puan</span></div>`).join('')}</div>
 <h2>Nasıl oynanır?</h2><ol><li><b>1</b><span>Google hesabınla giriş yap</span></li><li><b>2</b><span>İki karttan birini seç</span></li><li><b>3</b><span>Sıralamada yerleri izle</span></li></ol>`},
 oyla(){
@@ -100,55 +149,103 @@ oyla(){
   if(!left)return head+note('Bugünlük bu kadar. Yarın tekrar gel.','<a class="btn" href="#lig">Sıralamaya bak</a>');
   pair=pair||pick();
   if(!pair)return head+note('Bütün eşleşmeleri oyladın.');
-  return head+`<div class="duel">${pair.map(c=>`<div>${pic(c,'vote')}<p><b>${esc(c.name)}</b></p><button data-act="zoom" data-id="${c.id}">İncele</button></div>`).join('')}</div><p class="c mut">Oyunu vermek için karta dokun.</p><p class="c"><button data-act="skip">Başka eşleşme göster</button></p>`},
-lig(){return `<h2>Lig sıralaması</h2><ol>${rank().map((c,i)=>`<li><b>${['🥇','🥈','🥉'][i]||i+1}</b>${pic(c)}<span>${esc(c.name)}<small>${c.wins} galibiyet, ${c.losses} mağlubiyet</small></span><b>${c.elo}</b></li>`).join('')}</ol>`},
+  return head+`<div class="duel">${pair.map(c=>`<div data-card>${pic(c)}<p><b>${esc(c.name)}</b></p><button class="main vote" data-act="vote" data-id="${c.id}">Buna oy ver</button></div>`).join('')}</div><p class="c"><button data-act="skip">Başka eşleşme</button></p>`},
+lig(){return `<h2>Lig sıralaması</h2><ol>${rank().map((c,i)=>`<li><b>${['🥇','🥈','🥉'][i]||i+1}</b>${pic(c)}<span>${esc(c.name)}<small>${c.wins} galibiyet, ${c.losses} mağlubiyet</small></span>${move(c,i)}<b>${c.elo}</b></li>`).join('')}</ol>`},
 kartlar(){return `<h2>Tüm kartlar</h2><input type="search" id="q" placeholder="İsim ara" aria-label="İsim ara"><div class="grid">${rank().map(c=>`<div data-name="${esc(c.name.toLocaleLowerCase('tr'))}">${pic(c)}</div>`).join('')}</div>`},
+kart(){const c=sel,v=replay().H[c.id],lo=Math.min(...v),hi=Math.max(...v),f=favs.includes(c.id);
+  return `<div class="mid">${pic(c)}</div><h2 class="c">${esc(c.name)}</h2><div class="stats"><div><b>${rank().indexOf(c)+1}.</b>sıra</div><div><b>${c.elo}</b>puan</div><div><b>${rate(c)}</b>kazanma</div></div>
+  <h2>Puan grafiği</h2>${v.length>1?`<svg class="box" viewBox="-4 0 308 100"><polyline fill="none" stroke="var(--blue)" stroke-width="3" points="${v.map((x,i)=>`${i/(v.length-1)*300},${90-(x-lo)/(hi-lo||1)*80}`).join(' ')}"/></svg>`:note('Henüz yeterli oy yok.')}
+  <p class="c">${extra?['👑','🔥','👏'].map(e=>`<button data-act="react" data-id="${c.id}" data-e="${e}" aria-pressed="${mine.includes(c.id+e)}">${e} ${counts[c.id+e]||0}</button>`).join(' '):''}</p>
+  <p class="c"><button data-act="fav" data-id="${c.id}" aria-pressed="${f}">${f?'★ Favorin':'☆ Favorile'}</button> <button data-act="share" data-h="#kart-${c.id}">Paylaş</button></p>`},
+turnuva(){
+  if(!tour)start();const t=tour;
+  if(t.round.length+t.next.length===1){const c=cards.find(x=>x.id===(t.next[0]??t.round[0]));return `<h2 class="c">🏆 Senin şampiyonun</h2><div class="mid">${pic(c)}</div><p class="c"><button class="main" data-act="share" data-h="#turnuva" data-t="KARTLİG şampiyonum: ${esc(c.name)}">Paylaş</button> <button data-act="again">Tekrar oyna</button></p>`}
+  if(t.round.length<2){t.round=[...t.next,...t.round];t.next=[]}
+  return `<h2>Turnuva</h2><p class="mut">${t.round.length+t.next.length} kart kaldı. Lig puanlarını etkilemez.</p><div class="duel">${t.round.slice(0,2).map(i=>cards.find(c=>c.id===i)).map(c=>`<div>${pic(c)}<p><b>${esc(c.name)}</b></p><button class="main vote" data-act="tpick" data-id="${c.id}">Bunu seç</button></div>`).join('')}</div>`},
+karsilastir(){const two=[0,1].map(i=>cards.find(c=>c.id===cmp[i])||cards[i]);
+  return `<h2>Karşılaştır</h2><div class="cmp">${two.map((c,i)=>`<div><select data-cmp="${i}" aria-label="Kart seç">${cards.map(x=>`<option value="${x.id}"${x===c?' selected':''}>${esc(x.name)}</option>`).join('')}</select>${pic(c)}<p><b>${c.elo}</b> puan<br>${rank().indexOf(c)+1}. sıra<br>${c.wins} galibiyet, ${c.losses} mağlubiyet<br>Kazanma: ${rate(c)}</p></div>`).join('')}</div>`},
+profil(){
+  if(!user)return '<h2>Profilim</h2>'+note('Profilin için giriş yap.','<button class="main" data-act="login">Google ile giriş yap</button>');
+  const days=new Set(votes.map(v=>day(v.created_at)));let n=0,t=Date.now();if(!days.has(day(t)))t-=864e5;while(days.has(day(t))){n++;t-=864e5}
+  const nm=i=>esc(cards.find(c=>c.id===i)?.name||'?'),badges=[[votes.length>=1,'🎉 İlk oy'],[votes.length>=10,'⚡ 10 oy'],[votes.length>=50,'💎 50 oy'],[n>=3,'🔥 3 gün seri'],[n>=7,'👑 7 gün seri']].filter(b=>b[0]);
+  const fv=cards.filter(c=>favs.includes(c.id));
+  return `<h2>Profilim</h2><div class="stats"><div><b>${votes.length}</b>oy</div><div><b>${n}</b>günlük seri</div><div><b>${badges.length}</b>rozet</div></div>
+  <h2>Rozetler</h2>${note(badges.map(b=>b[1]).join(' · ')||'İlk oyunu ver, rozet kazan.')}
+  <h2>Favorilerim</h2>${fv.length?`<div class="grid">${fv.map(c=>pic(c)).join('')}</div>`:note('Kart sayfasından favori ekleyebilirsin.')}
+  <h2>Son oylarım</h2><ol>${[...votes].sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,10).map(v=>`<li><span><b>${nm(v.winner)}</b><small>${nm(v.loser)} karşısında</small></span></li>`).join('')}</ol>`},
+onur(){return extra?`<h2>Onur listesi</h2>${seasons.length?`<ol>${seasons.map(z=>`<li><b>🏆</b><span>${esc(z.champion)}<small>${new Date(z.ended_at).toLocaleDateString('tr')}</small></span><b>${z.elo}</b></li>`).join('')}</ol>`:note('İlk sezon sürüyor. Sezon bitince şampiyon buraya yazılır.')}`:soon('Onur listesi')},
+istek(){if(!extra)return soon('Kart isteği');
+  return '<h2>Kart isteği</h2>'+(user?`<form class="box" id="req"><select name="kind"><option value="ekle">Kartımı ekle</option><option value="kaldir">Kartımı kaldır</option></select><input name="name" placeholder="Adın" maxlength="30" required><input name="note" placeholder="Not (isteğe bağlı)" maxlength="200"><button class="main">Gönder</button></form>`:note('İstek göndermek için giriş yap.','<button class="main" data-act="login">Google ile giriş yap</button>'))},
 hakkinda(){const d=(t,x)=>`<details><summary>${t}</summary><p>${x}</p></details>`;return `<h2>Hakkında</h2><p>KARTLİG, Bahtiyar Sarı’nın (Babti) kurduğu ve yönettiği bağımsız bir kart oylama ligidir.</p>
 ${d('Kurallar ve puanlama',`Her kart 1200 puanla başlar. Güçlü rakibi yenen daha çok puan alır. Kişi başı günde ${cfg.daily_limit} oy verilir, aynı eşleşme bir kez oylanır.`)}
 ${d('Lisans ve sahiplik','© 2026 Bahtiyar Sarı. Projenin adı, tasarımı, kodu ve özgün içerikleri ona aittir. İzinsiz kopyalanamaz, dağıtılamaz veya ticari amaçla kullanılamaz. <a href="LICENSE.txt">Lisans metni</a>')}
-${d('Gizlilik','Google ile girişte adın, e-postan ve profil resmin Supabase’de saklanır. Oyların hesabınla eşleştirilir; bu, oy sınırını uygulamak içindir. Verilerinin silinmesini e-postayla isteyebilirsin.')}
+${d('Gizlilik','Google ile girişte adın, e-postan ve profil resmin Supabase’de saklanır. Oyların hesabınla eşleştirilir; bu, oy sınırını uygulamak içindir. Ziyaretler GoatCounter ile çerez kullanılmadan sayılır. Tepkilerin ve kart isteklerin de hesabınla saklanır; favorilerin yalnızca cihazında durur. Verilerinin silinmesini e-postayla isteyebilirsin.')}
 ${d('Fotoğraflar ve haklar','Fotoğraflardaki kişiler kartının kaldırılmasını istediği an e-posta gönderebilir. Kulüp adları ve armaları sahiplerine aittir; KARTLİG hiçbir kulüple bağlantılı değildir.')}
 <p><a class="btn" href="${MAIL}">İletişime geç</a></p>`},
 yonetim(){return `<h2>Yönetim</h2><form class="box" id="add"><b>Yeni kart</b><input name="name" placeholder="Kart adı" maxlength="30" required><input name="file" type="file" accept="image/*" required><button class="main">Kartı ekle</button></form>
 <h2>Ayarlar</h2><form class="box" id="set"><label>Günlük oy hakkı <input name="n" type="number" min="1" max="100" value="${cfg.daily_limit}"></label><label><input name="open" type="checkbox" ${cfg.open?'checked':''}> Oylama açık</label><button class="main">Ayarları kaydet</button></form>
+${extra?`<h2>İstekler (${reqs.length})</h2><ol>${reqs.map(q=>`<li><span>${q.kind==='ekle'?'Ekle':'Kaldır'}: ${esc(q.name)}<small>${esc(q.email||'')} ${esc(q.note||'')}</small></span><button data-act="reqdone" data-id="${q.id}">Tamam</button></li>`).join('')}</ol>`:note('2. aşama için guncelleme.sql dosyasını çalıştır.')}
 <h2>Kartlar</h2><ol>${rank().map(c=>`<li><span>${esc(c.name)}</span><button data-act="ren" data-id="${c.id}">Adını değiştir</button><button class="del" data-act="del" data-id="${c.id}">Sil</button></li>`).join('')}</ol><button class="del" data-act="reset">Ligi sıfırla</button>`}
 };
 function render(){
   if(!ready)return;
   let tab=location.hash.slice(1);
+  sel=cards.find(c=>'kart-'+c.id===tab);if(sel)tab='kart';else if(tab==='kart')tab='ana';
   if(!Object.hasOwn(pages,tab)||(tab==='yonetim'&&!admin()))tab='ana';
-  const names={ana:'Ana sayfa',oyla:'Oyla',lig:'Sıralama',kartlar:'Kartlar',...(admin()&&{yonetim:'Yönetim'})};
+  const names={ana:'<i>🏠</i>Ana sayfa',oyla:'<i>⚡</i>Oyla',lig:'<i>🏆</i>Sıralama',kartlar:'<i>🃏</i>Kartlar',profil:'<i>👤</i>Profil',...(admin()&&{yonetim:'<i>⚙️</i>Yönetim'})};
   $('#nav').innerHTML=Object.entries(names).map(([k,v])=>`<a href="#${k}"${k===tab?' aria-current="page"':''}>${v}</a>`).join('');
   $('#auth').textContent=user?'Çıkış yap':'Giriş yap';
   $('#view').innerHTML=pages[tab]();
+  if(tab!==lastTab){const v=$('#view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');if(!calm)count();lastTab=tab}
+  const d=$('.duel');if(d&&tab==='oyla'&&pair){const k=pair.map(c=>c.id).join();if(k!==lastDuel){d.classList.add('in');lastDuel=k}}
 }
 function login(){
+  if(inApp)return say('⋯ menüsünden "Tarayıcıda aç" de, sonra giriş yap.');
   if(!sb)return say('Bağlantı kurulamadı. Sayfayı yenile.');
   sessionStorage.setItem('go','oyla');
   sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
 }
 async function done(res,ok){say(res.error?res.error.message:ok);await load()}
 $('#auth').onclick=()=>user?sb.auth.signOut():login();
-onhashchange=()=>{render();scrollTo(0,0)};
+document.onchange=e=>{const i=e.target.dataset.cmp;if(i){cmp[i]=+e.target.value;render()}};
+onhashchange=()=>{$('#big').close();render();scrollTo(0,0)};
 document.oninput=e=>{if(e.target.id==='q'){const q=e.target.value.toLocaleLowerCase('tr');document.querySelectorAll('[data-name]').forEach(x=>x.hidden=!x.dataset.name.includes(q))}};
 document.onclick=async e=>{
   const el=e.target.closest('[data-act]');if(!el||busy)return;
   const {act,id}=el.dataset,c=cards.find(x=>String(x.id)===id);
   if(act==='login')login();
+  if(act==='copy')navigator.clipboard?.writeText(location.origin+location.pathname).then(()=>say('Bağlantı kopyalandı'),()=>say('Kopyalanamadı'));
   if(act==='skip'){pair=null;render()}
+  if(act==='again'){start();render()}
+  if(act==='tpick'){const [a,b]=tour.round.splice(0,2);tour.next.push(c.id===a?a:b);render()}
+  if(act==='fav'){favs=favs.includes(c.id)?favs.filter(x=>x!==c.id):[...favs,c.id];try{localStorage.kl_fav=JSON.stringify(favs)}catch{}render()}
   if(act==='close')$('#big').close();
-  if(act==='zoom'){const n=rank().indexOf(c)+1;$('#big').innerHTML=`<img src="${esc(c.img)}" alt="${esc(c.name)}"><p><b>${n}. sırada</b>, ${c.elo} puan</p><button data-act="close">Kapat</button>`;$('#big').showModal()}
-  if(act==='share'){const url=location.origin+location.pathname;try{navigator.share?await navigator.share({title:'KARTLİG',url}):(await navigator.clipboard.writeText(url),say('Bağlantı kopyalandı'))}catch{}}
+  if(act==='zoom'){const n=rank().indexOf(c)+1;$('#big').innerHTML=`<img src="${esc(c.img)}" alt="${esc(c.name)}"><p><b>${n}. sırada</b>, ${c.elo} puan</p><a class="btn" href="#kart-${c.id}">Kart sayfası</a> <button data-act="close">Kapat</button>`;$('#big').showModal()}
+  if(act==='share'){const url=location.origin+location.pathname+(el.dataset.h||'');try{navigator.share?await navigator.share({title:'KARTLİG',text:el.dataset.t||'',url}):(await navigator.clipboard.writeText(url),say('Bağlantı kopyalandı'))}catch{}}
   busy=true;
   try{
-    if(act==='vote')await done(await sb.rpc('kl_vote',{w:c.id,l:pair.find(x=>x!==c).id}),'Oyun kaydedildi');
+    if(act==='vote'){
+      const box=el.closest('[data-card]'),res=await sb.rpc('kl_vote',{w:c.id,l:pair.find(x=>x.id!==c.id).id});
+      if(!res.error){
+        const n=await sb.from('kl_cards').select('elo').eq('id',c.id).single();
+        box.parentElement.classList.remove('in');box.parentElement.classList.add('voted');box.classList.add('win');
+        if(n.data)box.insertAdjacentHTML('afterbegin',`<span class="gain">+${n.data.elo-c.elo}</span>`);
+        party(box);await new Promise(f=>setTimeout(f,1200));pair=null;
+      }
+      await done(res,'Oyun kaydedildi');
+    }
+    if(act==='react'){
+      if(!user)say('Tepki vermek için giriş yap.');
+      else{const e=el.dataset.e,t=sb.from('kl_reactions');await done(mine.includes(c.id+e)?await t.delete().match({card_id:c.id,user_id:user.id,emoji:e}):await t.insert({card_id:c.id,user_id:user.id,emoji:e}),'Tamam')}
+    }
+    if(act==='reqdone')await done(await sb.from('kl_requests').update({status:'tamam'}).eq('id',id),'İstek kapatıldı');
     if(act==='ren'){const name=prompt('Yeni ad',c.name)?.trim();if(name)await done(await sb.from('kl_cards').update({name}).eq('id',c.id),'Ad değiştirildi')}
     if(act==='del'&&confirm(c.name+' silinsin mi?')){
       const r=await sb.from('kl_cards').delete().eq('id',c.id);
       if(!r.error&&c.img.includes('/kartlar/'))await sb.storage.from('kartlar').remove([c.img.split('/').pop()]);
       await done(r,'Kart silindi');
     }
-    if(act==='reset'&&confirm('Tüm oylar ve puanlar sıfırlansın mı? Geri alınamaz.'))await done(await sb.rpc('kl_reset'),'Lig sıfırlandı');
+    if(act==='reset'&&confirm('Sezon bitsin mi? Şampiyon onur listesine yazılır, tüm oylar ve puanlar sıfırlanır. Geri alınamaz.'))await done(await sb.rpc('kl_reset'),'Lig sıfırlandı');
   }finally{busy=false}
 };
 document.onsubmit=async e=>{
@@ -156,7 +253,10 @@ document.onsubmit=async e=>{
   const f=e.target,el=f.elements;
   try{
     if(f.id==='set')await done(await sb.from('kl_settings').update({daily_limit:+el.n.value,open:el.open.checked}).eq('id',1),'Ayarlar kaydedildi');
-    else{
+    else if(f.id==='req'){
+      const res=await sb.from('kl_requests').insert({kind:el.kind.value,name:el.namedItem('name').value.trim(),note:el.note.value.trim()});
+      say(res.error?'Gönderilemedi. Aynı isteği daha önce göndermiş olabilirsin.':'İsteğin gönderildi');if(!res.error)f.reset();
+    }else{
       say('Kart yükleniyor…');
       const bmp=await createImageBitmap(el.file.files[0]),cv=document.createElement('canvas'),k=Math.min(1,720/bmp.width);
       cv.width=bmp.width*k;cv.height=bmp.height*k;cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
@@ -169,5 +269,6 @@ document.onsubmit=async e=>{
 if(sb)sb.auth.onAuthStateChange((_,s)=>{user=s?.user||null;if(user&&sessionStorage.getItem('go')){sessionStorage.removeItem('go');history.replaceState(null,'','#oyla')}setTimeout(load)});
 else load();
 </script>
+<script data-goatcounter="https://bahtistack-audit.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
