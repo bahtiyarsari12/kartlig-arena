@@ -24,7 +24,7 @@ button,.btn{cursor:pointer;display:inline-block}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--box);border-top:1px solid var(--line)}
 nav a{flex:1;max-width:120px;text-align:center;padding:10px 2px;border-radius:10px;color:var(--mut);text-decoration:none;font-weight:600;font-size:.88rem}
 nav a[aria-current]{background:var(--blue);color:#fff}
-.hero{background:linear-gradient(135deg,#2446d8,#17236b);color:#fff;border-radius:24px;padding:28px 22px}
+.hero{background:linear-gradient(135deg,var(--blue),#17236b);color:#fff;border-radius:24px;padding:28px 22px}
 .hero .btn{border:0;margin:8px 6px 0 0}.hero .main{background:var(--gold);color:#141b2d}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
 .box,.stats div,li,details{background:var(--box);border:1px solid var(--line);border-radius:16px;padding:14px}
@@ -107,6 +107,27 @@ function king(){const t=Object.entries(replay().W).sort((a,b)=>b[1]-a[1])[0],c=t
 const rate=c=>c.wins+c.losses?Math.round(100*c.wins/(c.wins+c.losses))+'%':'-';
 const soon=t=>`<h2>${t}</h2>`+note('Bu bölüm henüz hazır değil.');
 function start(){tour={round:cards.map(c=>c.id).sort(()=>Math.random()-.5),next:[]}}
+let all=[],adm,me;const opened=new Set();
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)opened[e.target.open?'add':'delete'](k)},true);
+function tick(){const e=$('#cd');if(!e)return;const n=Date.now(),b=Date.parse(cfg.starts_at),f=Date.parse(cfg.ends_at),t=b>n?b:f>n?f:0,d=(t-n)/1000|0;e.textContent=t?`⏳ Oylamanın ${b>n?'başlamasına':'bitmesine'} ${d/86400|0}g ${d/3600%24|0}sa ${d/60%60|0}dk ${d%60}sn`:''}
+setInterval(tick,1000);
+async function up(f){const m=await createImageBitmap(f),v=document.createElement('canvas'),k=Math.min(1,720/m.width);v.width=m.width*k;v.height=m.height*k;v.getContext('2d').drawImage(m,0,0,v.width,v.height);
+  const blob=await new Promise(o=>v.toBlob(o,'image/jpeg',.82)),name=Date.now()+'.jpg',st=sb.storage.from('kartlar'),x=await st.upload(name,blob,{contentType:'image/jpeg'});if(x.error)throw x.error;return st.getPublicUrl(name).data.publicUrl}
+const act2=async(a,p,ok='Tamam')=>done(await sb.rpc('kl_admin_do',{a,p}),ok);
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-a]');if(!el||busy)return;
+  const {a,id,u,s}=el.dataset,c=all.find(x=>String(x.id)===id),p={id,user:u,s};
+  if(a==='resim'){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{try{await act2(a,{id,img:await up(i.files[0])},'Resim değişti')}catch(err){say(err.message)}};return i.click()}
+  if(a==='yedek'){const [d,q]=await Promise.all([sb.rpc('kl_admin_data',{full_:true}),sb.from('kl_requests').select('*')]);if(d.error)return say(d.error.message);
+    const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify({cards:all,settings:cfg,seasons,requests:q.data,...d.data})],{type:'application/json'}));l.download='kartlig-yedek.json';return l.click()}
+  if(a==='ad'&&!(p.name=prompt('Yeni ad',c.name)?.trim()))return;
+  if(a==='puan'&&!(p.elo=parseInt(prompt('Yeni puan',c.elo))))return;
+  if(a==='ek'&&isNaN(p.n=parseInt(prompt('Günlük ek oy sayısı (0 = yok)'))))return;
+  const ask={sil:'Kalıcı silinsin mi? Oyları da silinir.',sezon:'Sezon bitsin mi? Sonuçlar arşivlenir, puanlar sıfırlanır.',geri:'Bu oy geri alınsın mı?'}[a];
+  if(ask&&!confirm(ask))return;
+  busy=true;
+  try{if(a==='sil'&&c.img.includes('/kartlar/'))await sb.storage.from('kartlar').remove([c.img.split('/').pop()]);await act2(a,p)}finally{busy=false}
+});
 const admin=()=>live&&user?.email===ADMIN;
 const rank=()=>[...cards].sort((a,b)=>b.elo-a.elo||b.wins-a.wins||a.name.localeCompare(b.name,'tr'));
 function say(t){const m=$('#msg');m.textContent=t;m.hidden=false;clearTimeout(timer);timer=setTimeout(()=>m.hidden=true,4000)}
@@ -114,11 +135,13 @@ async function load(){
   if(sb)try{
     const [c,s]=await Promise.all([sb.from('kl_cards').select('*'),sb.from('kl_settings').select('*').single()]);
     live=!c.error&&!s.error;
-    if(live){cards=c.data;cfg=s.data}
+    if(live){all=c.data;cards=all.filter(x=>!x.hidden);cfg=s.data;document.documentElement.style.setProperty('--blue',cfg.color||'')}
     if(live){const [f,n,z]=await Promise.all([sb.rpc('kl_feed'),sb.rpc('kl_counts'),sb.from('kl_seasons').select('*').order('id',{ascending:false})]);
       extra=!f.error;feed=f.data||[];counts=n.data||{};seasons=z.data||[];
       mine=extra&&user?((await sb.from('kl_reactions').select('card_id,emoji').eq('user_id',user.id)).data||[]).map(x=>x.card_id+x.emoji):[];
       reqs=extra&&admin()?(await sb.from('kl_requests').select('*').eq('status','yeni').order('id')).data||[]:[]}
+    adm=live&&admin()?(await sb.rpc('kl_admin_data')).data:null;
+    me=live&&user?(await sb.from('kl_users').select('extra').eq('user_id',user.id).maybeSingle()).data:null;
     votes=live&&user?(await sb.from('kl_votes').select('winner,loser,created_at').eq('user_id',user.id)).data||[]:[];
   }catch{live=false}
   if(live)try{base=base||JSON.parse(localStorage.kl_rank||'{}');localStorage.kl_rank=JSON.stringify(Object.fromEntries(rank().map((c,i)=>[c.id,i+1])))}catch{base={}}
@@ -135,16 +158,16 @@ function pick(){
 const pic=(c,act='zoom')=>`<button class="pic" data-act="${act}" data-id="${c.id}" aria-label="${esc(c.name)}"><img src="${esc(c.img)}" alt="" loading="lazy"></button>`;
 const note=(t,extra='')=>`<div class="box c"><p>${t}</p>${extra}</div>`;
 const pages={
-ana(){const r=rank();return `<section class="hero"><h1>Kartını seç, ligi belirle</h1><p>İki karttan beğendiğine oy ver. Her oy sıralamayı değiştirir.</p><a class="btn main" href="#oyla">Oy ver</a><button class="btn" data-act="share">Arkadaşına gönder</button></section>
+ana(){const r=rank();return `<section class="hero"><h1>${esc(cfg.title||'Kartını seç, ligi belirle')}</h1><p>${esc(cfg.subtitle||'İki karttan beğendiğine oy ver.')}</p><a class="btn main" href="#oyla">Oy ver</a><button class="btn" data-act="share">Arkadaşına gönder</button></section>
 <div class="stats"><div><b>${cards.length}</b>kart</div><div><b>${cards.reduce((n,c)=>n+c.wins,0)}</b>oy</div><div><b>${cfg.daily_limit}</b>günlük hak</div></div>
 ${king()}<h2>Eğlence</h2><div class="tiles"><a class="btn" href="#turnuva">🎯 Turnuva</a><a class="btn" href="#karsilastir">⚖️ Karşılaştır</a><a class="btn" href="#onur">🏅 Onur listesi</a><a class="btn" href="#istek">✉️ Kart isteği</a></div>
 <h2>İlk üç</h2><div class="three">${r.slice(0,3).map((c,i)=>`<div>${pic(c)}<b>${i+1}. ${esc(c.name)}</b><br><span class="mut">${c.elo} puan</span></div>`).join('')}</div>
 <h2>Nasıl oynanır?</h2><ol><li><b>1</b><span>Google hesabınla giriş yap</span></li><li><b>2</b><span>İki karttan birini seç</span></li><li><b>3</b><span>Sıralamada yerleri izle</span></li></ol>`},
 oyla(){
   if(!live)return '<h2>Oyla</h2>'+note('Oylama şu an hazır değil. Biraz sonra tekrar dene.');
-  if(!cfg.open)return '<h2>Oyla</h2>'+note('Oylama şimdilik kapalı.');
+  if(!cfg.open||Date.now()<Date.parse(cfg.starts_at)||Date.now()>Date.parse(cfg.ends_at))return '<h2>Oyla</h2>'+note('Oylama şimdilik kapalı.');
   if(!user)return '<h2>Oyla</h2>'+note('Oy vermek için giriş yapman gerekiyor.','<button class="main" data-act="login">Google ile giriş yap</button><p class="mut">Giriş açılmazsa siteyi Safari veya Chrome’da aç.</p>');
-  const used=votes.filter(v=>day(v.created_at)===day(Date.now())).length,left=Math.max(0,cfg.daily_limit-used);
+  const used=votes.filter(v=>day(v.created_at)===day(Date.now())).length,left=Math.max(0,cfg.daily_limit+(me?.extra||0)-used);
   const head=`<h2>Hangisi daha iyi?</h2><p class="mut">Bugün ${left} oy hakkın kaldı.</p><div class="bar"><i style="width:${left/cfg.daily_limit*100}%"></i></div>`;
   if(!left)return head+note('Bugünlük bu kadar. Yarın tekrar gel.','<a class="btn" href="#lig">Sıralamaya bak</a>');
   pair=pair||pick();
@@ -179,13 +202,23 @@ istek(){if(!extra)return soon('Kart isteği');
 hakkinda(){const d=(t,x)=>`<details><summary>${t}</summary><p>${x}</p></details>`;return `<h2>Hakkında</h2><p>KARTLİG, Bahtiyar Sarı’nın (Babti) kurduğu ve yönettiği bağımsız bir kart oylama ligidir.</p>
 ${d('Kurallar ve puanlama',`Her kart 1200 puanla başlar. Güçlü rakibi yenen daha çok puan alır. Kişi başı günde ${cfg.daily_limit} oy verilir, aynı eşleşme bir kez oylanır.`)}
 ${d('Lisans ve sahiplik','© 2026 Bahtiyar Sarı. Projenin adı, tasarımı, kodu ve özgün içerikleri ona aittir. İzinsiz kopyalanamaz, dağıtılamaz veya ticari amaçla kullanılamaz. <a href="LICENSE.txt">Lisans metni</a>')}
-${d('Gizlilik','Google ile girişte adın, e-postan ve profil resmin Supabase’de saklanır. Oyların hesabınla eşleştirilir; bu, oy sınırını uygulamak içindir. Ziyaretler GoatCounter ile çerez kullanılmadan sayılır. Tepkilerin ve kart isteklerin de hesabınla saklanır; favorilerin yalnızca cihazında durur. Verilerinin silinmesini e-postayla isteyebilirsin.')}
+${d('Gizlilik','Google ile girişte adın, e-postan ve profil resmin Supabase’de saklanır. Oyların hesabınla eşleştirilir; bu, oy sınırını uygulamak içindir. Yönetici oy kayıtlarını görebilir. Ziyaretler GoatCounter ile çerez kullanılmadan sayılır. Tepkilerin ve kart isteklerin de hesabınla saklanır; favorilerin yalnızca cihazında durur. Verilerinin silinmesini e-postayla isteyebilirsin.')}
 ${d('Fotoğraflar ve haklar','Fotoğraflardaki kişiler kartının kaldırılmasını istediği an e-posta gönderebilir. Kulüp adları ve armaları sahiplerine aittir; KARTLİG hiçbir kulüple bağlantılı değildir.')}
 <p><a class="btn" href="${MAIL}">İletişime geç</a></p>`},
-yonetim(){return `<h2>Yönetim</h2><form class="box" id="add"><b>Yeni kart</b><input name="name" placeholder="Kart adı" maxlength="30" required><input name="file" type="file" accept="image/*" required><button class="main">Kartı ekle</button></form>
-<h2>Ayarlar</h2><form class="box" id="set"><label>Günlük oy hakkı <input name="n" type="number" min="1" max="100" value="${cfg.daily_limit}"></label><label><input name="open" type="checkbox" ${cfg.open?'checked':''}> Oylama açık</label><button class="main">Ayarları kaydet</button></form>
-${extra?`<h2>İstekler (${reqs.length})</h2><ol>${reqs.map(q=>`<li><span>${q.kind==='ekle'?'Ekle':'Kaldır'}: ${esc(q.name)}<small>${esc(q.email||'')} ${esc(q.note||'')}</small></span><button data-act="reqdone" data-id="${q.id}">Tamam</button></li>`).join('')}</ol>`:note('2. aşama için guncelleme.sql dosyasını çalıştır.')}
-<h2>Kartlar</h2><ol>${rank().map(c=>`<li><span>${esc(c.name)}</span><button data-act="ren" data-id="${c.id}">Adını değiştir</button><button class="del" data-act="del" data-id="${c.id}">Sil</button></li>`).join('')}</ol><button class="del" data-act="reset">Ligi sıfırla</button>`}
+yonetim(){
+  if(!adm)return '<h2>Yönetim</h2>'+note('guncelleme3.sql dosyasını çalıştır.');
+  const sec=(k,t,x)=>`<details data-k="${k}"${opened.has(k)?' open':''}><summary>${t}</summary>${x}</details>`,B=(a,t,x='')=>`<button data-a="${a}" ${x}>${t}</button>`,list=x=>`<ol>${x.map(y=>`<li style="flex-wrap:wrap">${y}</li>`).join('')||'<li>Kayıt yok</li>'}</ol>`;
+  const bar=(t,n,m)=>`<p>${t}: ${n}</p><div class="bar"><i style="width:${100*n/(m||1)}%"></i></div>`,days=[...Array(7)].map((_,i)=>day(Date.now()-(6-i)*864e5)),per=days.map(d=>feed.filter(v=>day(v[2])===d).length),top=[...cards].sort((a,b)=>b.wins-a.wins).slice(0,5);
+  const loc=d=>d?new Date(Date.parse(d)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):'',inp=(n,t,v,type='text')=>`<label>${t}<input name="${n}" type="${type}" value="${esc(v??'')}" style="width:100%"></label>`,chk=(n,t)=>`<label><input name="${n}" type="checkbox" ${cfg[n]?'checked':''}> ${t}</label>`,users=adm.users||[];
+  return `<h2>Yönetim</h2><div class="stats"><div><b>${users.length}</b>kişi</div><div><b>${per[6]}</b>bugün</div><div><b>${per.reduce((a,b)=>a+b)}</b>7 gün</div></div>`
+  +sec('g','📊 Grafikler',days.map((d,i)=>bar(d.slice(5),per[i],Math.max(...per))).join('')+'<h2>Popüler</h2>'+top.map(c=>bar(esc(c.name),c.wins,top[0].wins)).join(''))
+  +sec('k','🃏 Kartlar',`<form id="add2"><input name="n" placeholder="Ad (tek kart için)" maxlength="30"><input name="file" type="file" accept="image/*" multiple required><button class="main">Ekle</button></form>`+list(all.map(c=>{const x=`data-id="${c.id}"`;return `<span>${esc(c.name)}${c.hidden?' (gizli)':''}<small>${c.elo} puan</small></span>${B('ad','Ad',x)}${B('resim','Resim',x)}${B('gizle',c.hidden?'Göster':'Gizle',x)}${B('puan','Puan',x)}${B('sil','Sil',x+' class="del"')}`})))
+  +sec('a','⚙️ Oylama ve site',`<form id="site">${inp('daily_limit','Günlük hak',cfg.daily_limit,'number')}${chk('open','Oylama açık')}${chk('maintenance','Bakım modu')}${inp('starts_at','Başlangıç',loc(cfg.starts_at),'datetime-local')}${inp('ends_at','Bitiş',loc(cfg.ends_at),'datetime-local')}${inp('notice','Duyuru',cfg.notice)}${inp('title','Ana başlık',cfg.title)}${inp('subtitle','Alt yazı',cfg.subtitle)}${inp('color','Ana renk',cfg.color||'#2446d8','color')}<button class="main">Kaydet</button></form>`)
+  +sec('u','👥 Kullanıcılar',list(users.map(u=>`<span>${esc(u.email)}<small>${u.n} oy${u.extra?', +'+u.extra+' hak':''}${u.rush>=5?' ⚠️ şüpheli hız':''}</small></span>${B('engel',u.banned?'Engeli aç':'Engelle',`data-u="${u.id}"`)}${B('ek','Ek hak',`data-u="${u.id}"`)}`)))
+  +sec('o','🗳️ Oy kayıtları',list((adm.votes||[]).map(v=>`<span>${esc(v.w)} &gt; ${esc(v.l)}<small>${esc(v.email)} · ${new Date(v.created_at).toLocaleString('tr')}</small></span>${B('geri','Geri al',`data-id="${v.id}"`)}`)))
+  +sec('i',`✉️ İstekler (${reqs.length})`,list(reqs.map(q=>`<span>${q.kind==='ekle'?'Ekle':'Kaldır'}: ${esc(q.name)}<small>${esc(q.email)} ${esc(q.note||'')}</small></span>${B('istek','Onayla',`data-id="${q.id}" data-s="onaylandi"`)}${B('istek','Reddet',`data-id="${q.id}" data-s="reddedildi"`)}`)))
+  +sec('l','🕘 İşlem geçmişi',list((adm.log||[]).map(l=>`<span>${esc(l.action)}<small>${new Date(l.at).toLocaleString('tr')}</small></span>`)))
+  +`<p>${B('yedek','💾 Yedek indir')} ${B('sezon','🏁 Sezonu bitir','class="del"')}</p>`}
 };
 function render(){
   if(!ready)return;
@@ -195,7 +228,7 @@ function render(){
   const names={ana:'<i>🏠</i>Ana sayfa',oyla:'<i>⚡</i>Oyla',lig:'<i>🏆</i>Sıralama',kartlar:'<i>🃏</i>Kartlar',profil:'<i>👤</i>Profil',...(admin()&&{yonetim:'<i>⚙️</i>Yönetim'})};
   $('#nav').innerHTML=Object.entries(names).map(([k,v])=>`<a href="#${k}"${k===tab?' aria-current="page"':''}>${v}</a>`).join('');
   $('#auth').textContent=user?'Çıkış yap':'Giriş yap';
-  $('#view').innerHTML=pages[tab]();
+  $('#view').innerHTML=cfg.maintenance&&!admin()?note('🛠️ Kısa bir bakımdayız.'):(cfg.notice?`<div class="warn">📢 ${esc(cfg.notice)}</div>`:'')+'<p class="c mut" id="cd"></p>'+pages[tab]();tick();
   if(tab!==lastTab){const v=$('#view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');if(!calm)count();lastTab=tab}
   const d=$('.duel');if(d&&tab==='oyla'&&pair){const k=pair.map(c=>c.id).join();if(k!==lastDuel){d.classList.add('in');lastDuel=k}}
 }
@@ -253,7 +286,13 @@ document.onsubmit=async e=>{
   const f=e.target,el=f.elements;
   try{
     if(f.id==='set')await done(await sb.from('kl_settings').update({daily_limit:+el.n.value,open:el.open.checked}).eq('id',1),'Ayarlar kaydedildi');
-    else if(f.id==='req'){
+    else if(f.id==='add2'){
+      const files=[...el.file.files];say('Yükleniyor…');
+      for(const x of files){const name=(files.length===1&&el.n.value.trim())||x.name.replace(/\.\w+$/,'').slice(0,30);await act2('ekle',{name,img:await up(x)},'Kart eklendi')}
+    }else if(f.id==='site'){
+      const p={};for(const i of el)if(i.name)p[i.name]=i.type==='checkbox'?i.checked:i.type==='datetime-local'?(i.value?new Date(i.value).toISOString():null):i.value;
+      await act2('ayar',p,'Kaydedildi');
+    }else if(f.id==='req'){
       const res=await sb.from('kl_requests').insert({kind:el.kind.value,name:el.namedItem('name').value.trim(),note:el.note.value.trim()});
       say(res.error?'Gönderilemedi. Aynı isteği daha önce göndermiş olabilirsin.':'İsteğin gönderildi');if(!res.error)f.reset();
     }else{
